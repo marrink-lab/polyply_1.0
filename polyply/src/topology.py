@@ -48,6 +48,11 @@ def _coord_parser(path, extension):
         molecule = molecules
 
     box = molecule.box
+    if extension == "gro" and len(box) == 9:
+        if box[3:].any():
+            raise ValueError("Polyply only supports rectangular boxes. "
+                             "The .gro box has nonzero off-diagonal elements.")
+        box = box[:3]
     positions = np.array(list(nx.get_node_attributes(molecule, "position").values()))
     return positions, box
 
