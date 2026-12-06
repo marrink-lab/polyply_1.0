@@ -64,6 +64,23 @@ class TestTopology:
                 assert top.molecules[0].nodes[node]["backmap"] == True
 
     @staticmethod
+    @pytest.mark.parametrize("tilt", (0.0, 0.5))
+    def test_add_positions_from_gro_with_nine_box_values(tmp_path, tilt):
+        data = TEST_DATA / "topology_test"
+        lines = (data / "test.gro").read_text().splitlines()
+        lines[-1] += f" 0.0 0.0 {tilt} 0.0 0.0 0.0"
+        coordinates = tmp_path / "box.gro"
+        coordinates.write_text("\n".join(lines) + "\n")
+        top = Topology.from_gmx_topfile(data / "system.top", "test")
+
+        if tilt:
+            with pytest.raises(ValueError, match="only supports rectangular boxes"):
+                top.add_positions_from_file(coordinates)
+        else:
+            top.add_positions_from_file(coordinates)
+            np.testing.assert_array_equal(top.box, [10.0, 11.0, 12.0])
+
+    @staticmethod
     def test_add_meta_positions_from_gro():
         """
         This test checks if coordinates are supplied at the meta_molecule level that
